@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宠物粮草 & 罐头库存管理系统</title>
+<style>
+/* ============ 全局样式 ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(180deg, #fce4ec 0%, #e3f2fd 100%);
+  color: #444;
+  min-height: 100vh;
+}
+
+/* ============ 头部 ============ */
+.header {
+  background: linear-gradient(135deg, #f9a8d4 0%, #93c5fd 50%, #c4b5fd 100%);
+  color: #fff;
+  padding: 24px 32px;
+  box-shadow: 0 4px 16px rgba(249,168,212,0.25);
+}
+.header h1 { font-size: 1.5rem; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.header .subtitle { font-size: 0.85rem; opacity: 0.9; margin-top: 4px; }
+
+/* ============ 导航标签栏 ============ */
+.nav {
+  display: flex;
+  background: #fff;
+  border-bottom: 2px solid #fce7f3;
+  padding: 0 24px;
+  overflow-x: auto;
+}
+.nav button {
+  flex-shrink: 0;
+  padding: 14px 20px;
+  border: none;
+  background: none;
+  font-size: 0.95rem;
+  cursor: pointer;
+  color: #666;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.nav button:hover { color: #f472b6; }
+.nav button.active {
+  color: #f472b6;
+  border-bottom-color: #f472b6;
+  font-weight: 600;
+}
+
+/* ============ 内容区 ============ */
+.content {
+  max-width: 1100px;
+  margin: 24px auto;
+  padding: 0 20px;
+}
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ============ 卡片 ============ */
+.card {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.card h2 {
+  font-size: 1.15rem;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px dashed #fce4ec;
+  color: #db2777;
+}
+
+/* ============ 统计卡片行 ============ */
+.stat-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.stat-card {
+  flex: 1;
+  min-width: 150px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  padding: 24px;
+  text-align: center;
+  transition: transform 0.2s;
+}
+.stat-card:hover { transform: translateY(-2px); }
+.stat-card .number { font-size: 2rem; font-weight: 700; background: linear-gradient(135deg, #f472b6, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat-card .label { font-size: 0.85rem; color: #999; margin-top: 4px; }
+.stat-card.warn .number { background: linear-gradient(135deg, #f97316, #fb923c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat-card.danger .number { background: linear-gradient(135deg, #ef4444, #f87171); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+/* ============ 表单 ============ */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.form-group { display: flex; flex-direction: column; }
+.form-group label {
+  font-size: 0.85rem;
+  color: #666;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.form-group input,
+.form-group select {
+  padding: 9px 14px;
+  border: 1.5px solid #fce7f3;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  background: #fff;
+}
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: #f472b6;
+  box-shadow: 0 0 0 3px rgba(244,114,182,0.18);
+}
+.form-group .hint { font-size: 0.75rem; color: #999; margin-top: 2px; }
+
+.btn {
+  padding: 9px 20px;
+  border: none;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+.btn-primary { background: linear-gradient(135deg, #f472b6, #ec4899); color: #fff; box-shadow: 0 2px 8px rgba(244,114,182,0.3); }
+.btn-primary:hover { background: linear-gradient(135deg, #ec4899, #db2777); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(244,114,182,0.4); }
+.btn-danger { background: #fff; color: #f472b6; border: 1px solid #fbcfe8; border-radius: 20px; }
+.btn-danger:hover { background: #fdf2f8; }
+.btn-sm { padding: 4px 12px; font-size: 0.8rem; border-radius: 14px; }
+
+/* ============ 表格 ============ */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+th { background: #fdf2f8; font-weight: 600; color: #be185d; white-space: nowrap; }
+tr:hover { background: #fdf2f8; }
+
+/* ============ 预警标签 ============ */
+.tag { display: inline-block; padding: 3px 12px; border-radius: 16px; font-size: 0.8rem; font-weight: 500; }
+.tag-ok { background: #ecfdf5; color: #059669; }
+.tag-low { background: #fffbeb; color: #d97706; }
+.tag-empty { background: #fef2f2; color: #dc2626; }
+.tag-in { background: #eff6ff; color: #3b82f6; }
+.tag-out { background: #fdf2f8; color: #db2777; }
+
+/* ============ 提示 & 空状态 ============ */
+.empty { text-align: center; padding: 40px 20px; color: #c9a6bf; }
+.empty .icon { font-size: 3rem; margin-bottom: 8px; opacity: 0.6; }
+.toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 999;
+  padding: 12px 24px;
+  border-radius: 16px;
+  font-weight: 500;
+  animation: slideIn 0.3s ease;
+  max-width: 400px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+}
+.toast-success { background: #a7f3d0; color: #065f46; }
+.toast-error { background: #fecaca; color: #991b1b; }
+.toast-warn { background: #fed7aa; color: #9a3412; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ============ 筛选栏 ============ */
+.filter-bar { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+.filter-bar select { padding: 7px 14px; border: 1.5px solid #fce7f3; border-radius: 10px; font-size: 0.85rem; background: #fff; }
+.filter-bar label { color: #be185d; font-weight: 500; font-size: 0.85rem; }
+
+/* ============ 仪表盘卡片网格 ============ */
+.gauge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.gauge-card {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  padding: 20px 24px 16px;
+  text-align: center;
+  min-width: 144px;
+  flex: 0 0 auto;
+  transition: transform 0.2s;
+}
+.gauge-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+.gauge-card .gauge-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #444;
+  margin-top: 6px;
+}
+.gauge-card .gauge-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #555;
+  margin-top: 2px;
+}
+.gauge-card .gauge-unit {
+  font-size: 0.75rem;
+  color: #999;
+}
+.gauge-card .gauge-tag {
+  margin-top: 8px;
+}
+.gauge-card canvas {
+  display: block;
+  margin: 0 auto;
+}
+
+.alert-summary {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  justify-content: center;
+}
+.alert-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.alert-pill.danger { background: #fee2e2; color: #991b1b; }
+.alert-pill.warn  { background: #fef3c7; color: #92400e; }
+.alert-pill.ok    { background: #d1fae5; color: #065f46; }
+</style>
+</head>
+<body>
+
+<!-- 头部 -->
+<div class="header">
+  <h1>🐱 宠物粮草 & 罐头库存管理系统</h1>
+  <div class="subtitle">2猫 + 1兔 · 家庭宠物口粮管家</div>
+</div>
+
+<!-- 导航 -->
+<div class="nav">
+  <button class="active" data-tab="dashboard">📊 仪表盘</button>
+  <button data-tab="pets">🐾 宠物管理</button>
+  <button data-tab="products">📦 商品管理</button>
+  <button data-tab="stock-in">📥 入库</button>
+  <button data-tab="stock-out">📤 出库</button>
+  <button data-tab="inventory">📋 库存查询</button>
+  <button data-tab="history">📜 历史记录</button>
+</div>
+
+<!-- 内容区 -->
+<div class="content">
+
+  <!-- ====== 仪表盘 ====== -->
+  <div class="tab-content active" id="tab-dashboard">
+    <div class="stat-row" id="dash-stats"></div>
+    <div class="card">
+      <h2>📊 库存总览</h2>
+      <div id="gauge-grid" class="gauge-grid"></div>
+      <div id="dash-alerts"></div>
+    </div>
+    <div class="card">
+      <h2>🕐 最近操作</h2>
+      <div class="table-wrap"><table id="dash-recent-table"><thead><tr><th>日期</th><th>类型</th><th>商品</th><th>宠物</th><th>数量</th><th>备注</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ====== 宠物管理 ====== -->
+  <div class="tab-content" id="tab-pets">
+    <div class="card">
+      <h2>➕ 添加宠物</h2>
+      <div class="form-grid">
+        <div class="form-group"><label>名称 *</label><input id="pet-name" placeholder="如：咪咪"></div>
+        <div class="form-group"><label>种类</label><select id="pet-species"><option value="猫">猫</option><option value="兔">兔</option></select></div>
+        <div class="form-group"><label>品种</label><input id="pet-breed" placeholder="如：英短"></div>
+        <div class="form-group"><label>年龄</label><input id="pet-age" placeholder="如：3岁"></div>
+        <div class="form-group"><label>备注</label><input id="pet-notes" placeholder="可选"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addPet()">✅ 添加宠物</button>
+    </div>
+    <div class="card">
+      <h2>🐾 宠物列表</h2>
+      <div class="table-wrap"><table id="pets-table"><thead><tr><th>ID</th><th>名称</th><th>种类</th><th>品种</th><th>年龄</th><th>备注</th><th>创建日期</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ====== 商品管理 ====== -->
+  <div class="tab-content" id="tab-products">
+    <div class="card">
+      <h2>➕ 添加商品</h2>
+      <div class="form-grid">
+        <div class="form-group"><label>名称 *</label><input id="prod-name" placeholder="如：皇家猫粮"></div>
+        <div class="form-group"><label>分类</label><select id="prod-category"><option value="猫粮">猫粮</option><option value="兔粮">兔粮</option><option value="猫罐头">猫罐头</option><option value="零食">零食</option><option value="其他">其他</option></select></div>
+        <div class="form-group"><label>规格</label><input id="prod-spec" placeholder="如：2kg"></div>
+        <div class="form-group"><label>单位</label><select id="prod-unit"><option value="克">克</option><option value="罐">罐</option><option value="包">包</option><option value="个">个</option></select></div>
+        <div class="form-group"><label>预警阈值</label><input id="prod-threshold" type="number" placeholder="如：500" min="0"><span class="hint">库存低于此值时预警</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="addProduct()">✅ 添加商品</button>
+    </div>
+    <div class="card">
+      <h2>📦 商品列表</h2>
+      <div class="table-wrap"><table id="products-table"><thead><tr><th>ID</th><th>名称</th><th>分类</th><th>规格</th><th>单位</th><th>预警阈值</th><th>创建日期</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ====== 入库 ====== -->
+  <div class="tab-content" id="tab-stock-in">
+    <div class="card">
+      <h2>📥 入库录入</h2>
+      <div class="form-grid">
+        <div class="form-group"><label>商品 *</label><select id="in-product"></select></div>
+        <div class="form-group"><label>数量 *</label><input id="in-qty" type="number" placeholder="数量" min="0.1" step="0.1"></div>
+        <div class="form-group"><label>日期</label><input id="in-date" type="date"></div>
+        <div class="form-group"><label>备注</label><input id="in-notes" placeholder="如：618采购"></div>
+      </div>
+      <button class="btn btn-primary" onclick="stockIn()">✅ 确认入库</button>
+    </div>
+    <div class="card">
+      <h2>📥 最近入库记录</h2>
+      <div class="table-wrap"><table id="in-table"><thead><tr><th>日期</th><th>商品</th><th>数量</th><th>备注</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ====== 出库 ====== -->
+  <div class="tab-content" id="tab-stock-out">
+    <div class="card">
+      <h2>📤 喂食出库</h2>
+      <div class="form-grid">
+        <div class="form-group"><label>宠物 *</label><select id="out-pet"></select></div>
+        <div class="form-group"><label>商品 *</label><select id="out-product"></select></div>
+        <div class="form-group"><label>消耗数量 *</label><input id="out-qty" type="number" placeholder="数量" min="0.1" step="0.1"></div>
+        <div class="form-group"><label>日期</label><input id="out-date" type="date"></div>
+        <div class="form-group"><label>备注</label><input id="out-notes" placeholder="如：早餐"></div>
+      </div>
+      <button class="btn btn-primary" onclick="stockOut()">✅ 确认出库</button>
+    </div>
+    <div class="card">
+      <h2>📤 最近出库记录</h2>
+      <div class="table-wrap"><table id="out-table"><thead><tr><th>日期</th><th>宠物</th><th>商品</th><th>数量</th><th>备注</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ====== 库存查询 ====== -->
+  <div class="tab-content" id="tab-inventory">
+    <div class="card">
+      <h2>📋 当前库存</h2>
+      <div class="filter-bar">
+        <label>分类筛选：</label>
+        <select id="inv-filter" onchange="loadInventory()">
+          <option value="">全部</option>
+          <option value="猫粮">猫粮</option>
+          <option value="兔粮">兔粮</option>
+          <option value="猫罐头">猫罐头</option>
+          <option value="零食">零食</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table id="inv-table"><thead><tr><th>商品</th><th>分类</th><th>规格</th><th>累计入库</th><th>累计出库</th><th>当前库存</th><th>预警阈值</th><th>状态</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ====== 历史记录 ====== -->
+  <div class="tab-content" id="tab-history">
+    <div class="card">
+      <h2>📜 出入库历史</h2>
+      <div class="filter-bar">
+        <label>类型筛选：</label>
+        <select id="hist-filter" onchange="loadHistory()">
+          <option value="">全部</option>
+          <option value="in">📥 入库</option>
+          <option value="out">📤 出库</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table id="hist-table"><thead><tr><th>日期</th><th>类型</th><th>商品</th><th>宠物</th><th>数量</th><th>备注</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 提示容器 -->
+<div id="toast-container"></div>
+
+<script>
+// ============ 工具函数 ============
+const API = '/api';
+
+async function get(url) {
+  const res = await fetch(API + url);
+  if (!res.ok) throw new Error((await res.json()).error || '请求失败');
+  return res.json();
+}
+
+async function post(url, data) {
+  const res = await fetch(API + url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || '请求失败');
+  return json;
+}
+
+async function del(url) {
+  const res = await fetch(API + url, { method: 'DELETE' });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || '请求失败');
+  return json;
+}
+
+function showToast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// ============ 标签页切换 ============
+document.querySelectorAll('.nav button').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+    const tabId = 'tab-' + this.dataset.tab;
+    document.getElementById(tabId).classList.add('active');
+    loadTab(this.dataset.tab);
+  });
+});
+
+function loadTab(tab) {
+  switch(tab) {
+    case 'dashboard': loadDashboard(); break;
+    case 'pets': loadPets(); break;
+    case 'products': loadProducts(); break;
+    case 'stock-in': loadStockIn(); break;
+    case 'stock-out': loadStockOut(); break;
+    case 'inventory': loadInventory(); break;
+    case 'history': loadHistory(); break;
+  }
+}
+
+// ============ 仪表盘 ============
+async function loadDashboard() {
+  try {
+    const [dashData, inventory] = await Promise.all([
+      get('/dashboard'),
+      get('/inventory'),
+    ]);
+    // 统计卡片
+    document.getElementById('dash-stats').innerHTML = `
+      <div class="stat-card"><div class="number">${dashData.pet_count}</div><div class="label">🐾 宠物数量</div></div>
+      <div class="stat-card"><div class="number">${dashData.product_count}</div><div class="label">📦 商品种类</div></div>
+      <div class="stat-card"><div class="number">${dashData.record_count}</div><div class="label">📋 出入库记录</div></div>
+      <div class="stat-card ${dashData.alerts.length > 0 ? 'danger' : ''}"><div class="number">${dashData.alerts.length}</div><div class="label">⚠️ 低库存预警</div></div>
+    `;
+    // 绘制库存仪表盘卡片
+    drawGaugeCards(inventory);
+    // 预警摘要
+    const emptyItems = inventory.filter(i => i.status === 'empty');
+    const lowItems = inventory.filter(i => i.status === 'low');
+    const alertsDiv = document.getElementById('dash-alerts');
+    if (emptyItems.length === 0 && lowItems.length === 0) {
+      alertsDiv.innerHTML = '<div class="empty"><div class="icon">✅</div>所有商品库存充足，无需预警</div>';
+    } else {
+      let html = '<div class="alert-summary">';
+      if (emptyItems.length > 0) {
+        html += `<div class="alert-pill danger">❌ 已耗尽：${emptyItems.map(i => esc(i.product_name)).join('、')}</div>`;
+      }
+      if (lowItems.length > 0) {
+        html += `<div class="alert-pill warn">⚠️ 即将耗尽：${lowItems.map(i => esc(i.product_name)).join('、')}</div>`;
+      }
+      html += '</div>';
+      alertsDiv.innerHTML = html;
+    }
+    // 最近记录
+    const tbody = document.querySelector('#dash-recent-table tbody');
+    if (dashData.recent_records.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无记录</td></tr>';
+    } else {
+      tbody.innerHTML = dashData.recent_records.map(r => `<tr>
+        <td>${r.date}</td>
+        <td><span class="tag ${r.type==='in'?'tag-in':'tag-out'}">${r.type==='in'?'📥 入库':'📤 出库'}</span></td>
+        <td>${esc(r.product_name)}</td>
+        <td>${esc(r.pet_name || '-')}</td>
+        <td>${r.quantity}</td>
+        <td>${esc(r.notes || '')}</td>
+      </tr>`).join('');
+    }
+  } catch(e) { showToast('加载仪表盘失败：' + e.message, 'error'); }
+}
+
+// ============ Canvas 库存条形图 ============
+function drawGaugeCards(inventory) {
+  const grid = document.getElementById('gauge-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  if (inventory.length === 0) {
+    grid.innerHTML = '<div class="empty" style="width:100%;padding:20px">📦 暂无商品数据，请先添加商品并入库</div>';
+    return;
+  }
+
+  // 按状态排序：耗尽 → 偏低 → 充足
+  const sorted = [...inventory].sort((a, b) => {
+    const order = { empty: 0, low: 1, ok: 2 };
+    return order[a.status] - order[b.status];
+  });
+
+  const size = 130;   // canvas 逻辑尺寸
+  const dpr = window.devicePixelRatio || 1;
+
+  sorted.forEach(item => {
+    // 计算比例：以 2 倍阈值为满环（100%），最低保证能看到
+    const threshold = parseFloat(item.alert_threshold) || 1;
+    const maxRef = Math.max(threshold * 2, parseFloat(item.stock_in) || threshold * 2, 1);
+    const ratio = Math.min(Math.max(item.current / maxRef, 0), 1); // 0 ~ 1
+
+    // 创建卡片
+    const card = document.createElement('div');
+    card.className = 'gauge-card';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + 'px';
+    canvas.style.height = size + 'px';
+
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const cx = size / 2;
+    const cy = size / 2;
+    const outerR = 52;
+    const innerR = 36;  // 环形内径，做成 donut
+    const lineW = outerR - innerR;
+
+    // 背景环
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR - lineW / 2, 0, Math.PI * 2);
+    ctx.strokeStyle = '#f3e8f0';
+    ctx.lineWidth = lineW;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 确定颜色
+    let color1, color2;
+    if (item.current <= 0) {
+      color1 = '#fca5a5'; color2 = '#ef4444';  // 红色：耗尽
+    } else if (ratio < 0.5) {
+      color1 = '#fcd34d'; color2 = '#f97316';  // 橙色：偏低
+    } else if (ratio < 0.75) {
+      color1 = '#a7f3d0'; color2 = '#10b981';  // 绿色：正常
+    } else {
+      color1 = '#c4b5fd'; color2 = '#818cf8';  // 蓝紫：充裕
+    }
+
+    // 前景弧（从 12 点方向顺时针）
+    const startAngle = -Math.PI / 2;
+    const endAngle = startAngle + Math.PI * 2 * ratio;
+
+    const gradient = ctx.createLinearGradient(cx - outerR, cy, cx + outerR, cy);
+    gradient.addColorStop(0, color1);
+    gradient.addColorStop(1, color2);
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR - lineW / 2, startAngle, endAngle);
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = lineW;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 中心数值
+    ctx.fillStyle = item.current <= 0 ? '#ef4444' : (ratio < 0.5 ? '#d97706' : '#444');
+    ctx.font = 'bold 22px -apple-system, "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const displayNum = item.current % 1 === 0 ? item.current : Number(item.current).toFixed(1);
+    ctx.fillText(displayNum, cx, cy - 4);
+
+    // 中心单位
+    ctx.fillStyle = '#999';
+    ctx.font = '11px -apple-system, "Microsoft YaHei", sans-serif';
+    ctx.fillText(item.unit, cx, cy + 18);
+
+    card.appendChild(canvas);
+
+    // 商品名
+    const nameEl = document.createElement('div');
+    nameEl.className = 'gauge-name';
+    nameEl.textContent = item.product_name;
+    card.appendChild(nameEl);
+
+    // 数值详情
+    const valEl = document.createElement('div');
+    valEl.className = 'gauge-value';
+    valEl.textContent = item.current + ' / ' + item.alert_threshold + ' ' + item.unit;
+    card.appendChild(valEl);
+
+    // 状态标签
+    const tagEl = document.createElement('div');
+    tagEl.className = 'gauge-tag';
+    const tag = document.createElement('span');
+    tag.className = 'tag ' + (item.status === 'ok' ? 'tag-ok' : item.status === 'low' ? 'tag-low' : 'tag-empty');
+    tag.textContent = item.status === 'ok' ? '✅ 充足' : item.status === 'low' ? '⚠️ 偏低' : '❌ 耗尽';
+    tagEl.appendChild(tag);
+    card.appendChild(tagEl);
+
+    grid.appendChild(card);
+  });
+}
+
+// ============ 宠物管理 ============
+async function loadPets() {
+  try {
+    const pets = await get('/pets');
+    const tbody = document.querySelector('#pets-table tbody');
+    if (pets.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无宠物，请先添加</td></tr>';
+    } else {
+      tbody.innerHTML = pets.map(p => `<tr>
+        <td>${p.id}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.species)}</td>
+        <td>${esc(p.breed)}</td><td>${esc(p.age)}</td><td>${esc(p.notes)}</td><td>${p.created_at}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deletePet('${p.id}')">删除</button></td>
+      </tr>`).join('');
+    }
+  } catch(e) { showToast('加载宠物失败：' + e.message, 'error'); }
+}
+
+async function addPet() {
+  const data = {
+    name: document.getElementById('pet-name').value.trim(),
+    species: document.getElementById('pet-species').value,
+    breed: document.getElementById('pet-breed').value.trim(),
+    age: document.getElementById('pet-age').value.trim(),
+    notes: document.getElementById('pet-notes').value.trim(),
+  };
+  if (!data.name) return showToast('请输入宠物名称', 'warn');
+  try {
+    await post('/pets', data);
+    showToast('宠物添加成功！', 'success');
+    document.getElementById('pet-name').value = '';
+    document.getElementById('pet-breed').value = '';
+    document.getElementById('pet-age').value = '';
+    document.getElementById('pet-notes').value = '';
+    loadPets();
+  } catch(e) { showToast('添加失败：' + e.message, 'error'); }
+}
+
+async function deletePet(id) {
+  if (!confirm('确定要删除该宠物吗？')) return;
+  try {
+    await del('/pets/' + id);
+    showToast('宠物已删除', 'success');
+    loadPets();
+  } catch(e) { showToast('删除失败：' + e.message, 'error'); }
+}
+
+// ============ 商品管理 ============
+async function loadProducts() {
+  try {
+    const products = await get('/products');
+    const tbody = document.querySelector('#products-table tbody');
+    if (products.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无商品，请先添加</td></tr>';
+    } else {
+      tbody.innerHTML = products.map(p => `<tr>
+        <td>${p.id}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.category)}</td>
+        <td>${esc(p.spec)}</td><td>${esc(p.unit)}</td><td>${p.alert_threshold}</td><td>${p.created_at}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">删除</button></td>
+      </tr>`).join('');
+    }
+  } catch(e) { showToast('加载商品失败：' + e.message, 'error'); }
+}
+
+async function addProduct() {
+  const data = {
+    name: document.getElementById('prod-name').value.trim(),
+    category: document.getElementById('prod-category').value,
+    spec: document.getElementById('prod-spec').value.trim(),
+    unit: document.getElementById('prod-unit').value,
+    alert_threshold: document.getElementById('prod-threshold').value || '0',
+  };
+  if (!data.name) return showToast('请输入商品名称', 'warn');
+  try {
+    await post('/products', data);
+    showToast('商品添加成功！', 'success');
+    document.getElementById('prod-name').value = '';
+    document.getElementById('prod-spec').value = '';
+    document.getElementById('prod-threshold').value = '';
+    loadProducts();
+  } catch(e) { showToast('添加失败：' + e.message, 'error'); }
+}
+
+async function deleteProduct(id) {
+  if (!confirm('确定要删除该商品吗？相关出入库记录将保留。')) return;
+  try {
+    await del('/products/' + id);
+    showToast('商品已删除', 'success');
+    loadProducts();
+  } catch(e) { showToast('删除失败：' + e.message, 'error'); }
+}
+
+// ============ 入库 ============
+async function loadStockIn() {
+  try {
+    // 填充商品下拉
+    const products = await get('/products');
+    const sel = document.getElementById('in-product');
+    sel.innerHTML = products.map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.spec)})</option>`).join('');
+    if (products.length === 0) sel.innerHTML = '<option value="">-- 请先在「商品管理」中添加商品 --</option>';
+    // 默认日期
+    document.getElementById('in-date').value = todayStr();
+    // 最近入库
+    const records = await get('/records?type=in');
+    const tbody = document.querySelector('#in-table tbody');
+    if (records.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="empty">暂无入库记录</td></tr>';
+    } else {
+      tbody.innerHTML = records.slice(0, 20).map(r => `<tr>
+        <td>${r.date}</td><td>${esc(r.product_name)}</td><td>${r.quantity}</td><td>${esc(r.notes)}</td>
+      </tr>`).join('');
+    }
+  } catch(e) { showToast('加载失败：' + e.message, 'error'); }
+}
+
+async function stockIn() {
+  const data = {
+    type: 'in',
+    product_id: document.getElementById('in-product').value,
+    quantity: document.getElementById('in-qty').value,
+    date: document.getElementById('in-date').value || todayStr(),
+    notes: document.getElementById('in-notes').value.trim(),
+  };
+  if (!data.product_id) return showToast('请选择商品', 'warn');
+  if (!data.quantity || parseFloat(data.quantity) <= 0) return showToast('请输入有效数量', 'warn');
+  try {
+    await post('/records', data);
+    showToast('入库成功！', 'success');
+    document.getElementById('in-qty').value = '';
+    document.getElementById('in-notes').value = '';
+    loadStockIn();
+  } catch(e) { showToast('入库失败：' + e.message, 'error'); }
+}
+
+// ============ 出库 ============
+async function loadStockOut() {
+  try {
+    // 宠物下拉
+    const pets = await get('/pets');
+    const petSel = document.getElementById('out-pet');
+    petSel.innerHTML = pets.map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.species)})</option>`).join('');
+    if (pets.length === 0) petSel.innerHTML = '<option value="">-- 请先在「宠物管理」中添加宠物 --</option>';
+    // 商品下拉
+    const products = await get('/products');
+    const prodSel = document.getElementById('out-product');
+    prodSel.innerHTML = products.map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.spec)})</option>`).join('');
+    if (products.length === 0) prodSel.innerHTML = '<option value="">-- 请先在「商品管理」中添加商品 --</option>';
+    // 默认日期
+    document.getElementById('out-date').value = todayStr();
+    // 最近出库
+    const records = await get('/records?type=out');
+    const tbody = document.querySelector('#out-table tbody');
+    if (records.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">暂无出库记录</td></tr>';
+    } else {
+      tbody.innerHTML = records.slice(0, 20).map(r => `<tr>
+        <td>${r.date}</td><td>${esc(r.pet_name)}</td><td>${esc(r.product_name)}</td><td>${r.quantity}</td><td>${esc(r.notes)}</td>
+      </tr>`).join('');
+    }
+  } catch(e) { showToast('加载失败：' + e.message, 'error'); }
+}
+
+async function stockOut() {
+  const data = {
+    type: 'out',
+    product_id: document.getElementById('out-product').value,
+    pet_id: document.getElementById('out-pet').value,
+    quantity: document.getElementById('out-qty').value,
+    date: document.getElementById('out-date').value || todayStr(),
+    notes: document.getElementById('out-notes').value.trim(),
+  };
+  if (!data.pet_id) return showToast('请选择宠物', 'warn');
+  if (!data.product_id) return showToast('请选择商品', 'warn');
+  if (!data.quantity || parseFloat(data.quantity) <= 0) return showToast('请输入有效数量', 'warn');
+  try {
+    await post('/records', data);
+    showToast('出库记录成功！', 'success');
+    document.getElementById('out-qty').value = '';
+    document.getElementById('out-notes').value = '';
+    loadStockOut();
+  } catch(e) { showToast('出库失败：' + e.message, 'error'); }
+}
+
+// ============ 库存查询 ============
+async function loadInventory() {
+  try {
+    const data = await get('/inventory');
+    const filter = document.getElementById('inv-filter').value;
+    const filtered = filter ? data.filter(d => d.category === filter) : data;
+    const tbody = document.querySelector('#inv-table tbody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无库存数据</td></tr>';
+    } else {
+      tbody.innerHTML = filtered.map(inv => `<tr>
+        <td><strong>${esc(inv.product_name)}</strong></td>
+        <td>${esc(inv.category)}</td>
+        <td>${esc(inv.spec)}</td>
+        <td>${inv.stock_in} ${esc(inv.unit)}</td>
+        <td>${inv.stock_out} ${esc(inv.unit)}</td>
+        <td><strong style="color:${inv.status==='empty'?'#ef4444':inv.status==='low'?'#f59e0b':'#6366f1'}">${inv.current} ${esc(inv.unit)}</strong></td>
+        <td>${inv.alert_threshold} ${esc(inv.unit)}</td>
+        <td><span class="tag tag-${inv.status}">${inv.status==='ok'?'✅ 充足':inv.status==='low'?'⚠️ 偏低':'❌ 耗尽'}</span></td>
+      </tr>`).join('');
+    }
+  } catch(e) { showToast('加载库存失败：' + e.message, 'error'); }
+}
+
+// ============ 历史记录 ============
+async function loadHistory() {
+  try {
+    const filter = document.getElementById('hist-filter').value;
+    const url = filter ? '/records?type=' + filter : '/records';
+    const records = await get(url);
+    const tbody = document.querySelector('#hist-table tbody');
+    if (records.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无记录</td></tr>';
+    } else {
+      tbody.innerHTML = records.map(r => `<tr>
+        <td>${r.date}</td>
+        <td><span class="tag ${r.type==='in'?'tag-in':'tag-out'}">${r.type==='in'?'📥 入库':'📤 出库'}</span></td>
+        <td>${esc(r.product_name)}</td>
+        <td>${esc(r.pet_name || '-')}</td>
+        <td>${r.quantity}</td>
+        <td>${esc(r.notes)}</td>
+      </tr>`).join('');
+    }
+  } catch(e) { showToast('加载历史记录失败：' + e.message, 'error'); }
+}
+
+// HTML 转义
+function esc(s) {
+  const div = document.createElement('div');
+  div.textContent = s || '';
+  return div.innerHTML;
+}
+
+// ============ 启动：加载仪表盘 ============
+loadDashboard();
+</script>
+</body>
+</html>
